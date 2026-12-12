@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>YM Study Control</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap"
+    />
+    <link rel="stylesheet" href="hark.css" />
+    <link rel="stylesheet" href="hark-hero.css" />
+    <style>
+      :root {
+        color-scheme: dark;
+        --x-bg: #0a0a0b;
+        --x-panel: #141416;
+        --x-panel-2: #1b1b1e;
+        --x-accent: #c9a55e;
+        --x-accent-dim: #7d6639;
+        --x-accent-soft: #262016;
+        --x-tile: #1c1c1f;
+        --x-accent-line: rgb(201 165 94 / 0.35);
+        --x-mono: "Geist Mono", ui-monospace, Menlo, monospace;
+      }
+      body {
+        background:
+          radial-gradient(1200px 600px at 80% -10%, rgb(201 165 94 / 0.07), transparent 60%),
+          linear-gradient(var(--stroke-secondary) 1px, transparent 1px) 0 0 / 48px 48px,
+          linear-gradient(90deg, var(--stroke-secondary) 1px, transparent 1px) 0 0 / 48px 48px,
+          var(--x-bg);
+        background-attachment: fixed;
+        min-height: 100vh;
+      }
+      .x-app { max-width: var(--page-max); margin: 0 auto; padding: 0 var(--gutter) 32px; min-height: 100vh; display: flex; flex-direction: column; }
+
+      /* header */
+      .x-head {
+        position: sticky; top: 0; z-index: 30;
+        margin: 0 calc(var(--gutter) * -1); padding: calc(env(safe-area-inset-top, 0px) + 14px) var(--gutter) 14px;
+        display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+        background: rgb(10 10 11 / 0.82); -webkit-backdrop-filter: var(--hark-blur); backdrop-filter: var(--hark-blur);
+        border-bottom: 1px solid var(--stroke-secondary);
+      }
+      .x-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; min-height: var(--tap); }
+      .x-logo { color: var(--x-accent); flex: none; }
+      .x-brand__tag { font: var(--type-tag); letter-spacing: 0.14em; color: var(--text-primary); }
+      .x-brand__sub { font: var(--type-caption); color: var(--text-secondary); }
+      .x-tabs { display: flex; gap: 4px; padding: 4px; border-radius: var(--r-pill); background: var(--x-panel); border: 1px solid var(--stroke-secondary); }
+      .x-tabs a {
+        display: inline-flex; align-items: center; justify-content: center; min-height: 40px; padding: 0 16px;
+        border-radius: var(--r-pill); font: var(--type-label); color: var(--text-secondary); text-decoration: none; white-space: nowrap;
+        transition: color var(--dur-quick) ease, background var(--dur-quick) ease;
+      }
+      .x-tabs a:hover { color: var(--text-primary); }
+      .x-tabs a[aria-current="page"] { background: var(--x-accent-soft); color: var(--x-accent); box-shadow: inset 0 0 0 1px var(--x-accent-line); }
+      @media (max-width: 719px) {
+        .x-tabs { width: 100%; }
+        .x-tabs a { flex: 1; padding: 0 6px; min-height: var(--tap); font: var(--type-tag); }
+      }
+
+      /* view */
+      .x-main { flex: 1; padding-top: 24px; }
+      .x-view { display: grid; gap: 24px; animation: x-in 420ms var(--ease-out); }
+      @keyframes x-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+      @media (prefers-reduced-motion: reduce) { .x-view { animation: none; } .x-bar i { transition: none !important; } .x-card { transition: none !important; } }
+      .x-top { display: grid; gap: 10px; }
+      .x-back {
+        justify-self: start; display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap); padding: 0 14px 0 10px;
+        border-radius: var(--r-pill); border: 1px solid var(--stroke-primary); color: var(--text-primary); font: var(--type-label); text-decoration: none;
+      }
+      .x-back:hover { border-color: var(--x-accent-line); color: var(--x-accent); }
+      .x-kicker { font: var(--type-tag); letter-spacing: 0.16em; text-transform: uppercase; color: var(--x-accent); }
+      .x-title { font: var(--type-display); letter-spacing: -0.01em; }
+      .x-lede { font: var(--type-body); color: var(--text-secondary); max-width: 60ch; }
+      .x-h2 { font: var(--type-heading); display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+      .x-h2 small { font: var(--type-caption); color: var(--text-secondary); letter-spacing: 0.08em; text-transform: uppercase; }
+
+      /* cards */
+      .x-grid { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+      @media (min-width: 900px) { .x-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+      @media (min-width: 600px) { .x-grid--weeks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .x-grid--subj { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      @media (min-width: 960px) { .x-grid--weeks { grid-template-columns: repeat(3, minmax(0, 1fr)); } .x-grid--subj { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+      .x-card {
+        position: relative; display: grid; gap: 16px; align-content: start; padding: 24px;
+        background: linear-gradient(180deg, var(--x-panel-2), var(--x-panel)); border: 1px solid var(--stroke-secondary); border-radius: var(--r-l);
+        color: var(--text-primary); text-decoration: none;
+        transition: transform var(--dur-quick) var(--ease-out), border-color var(--dur-quick) ease, box-shadow var(--dur-quick) ease;
+      }
+      .x-card::before, .x-card::after { content: ""; position: absolute; width: 14px; height: 14px; border-color: var(--x-accent-line); border-style: solid; pointer-events: none; }
+      .x-card::before { top: 10px; left: 10px; border-width: 1px 0 0 1px; border-top-left-radius: 6px; }
+      .x-card::after { bottom: 10px; right: 10px; border-width: 0 1px 1px 0; border-bottom-right-radius: 6px; }
+      a.x-card:hover { transform: translateY(-3px); border-color: var(--x-accent-line); box-shadow: 0 16px 40px rgb(0 0 0 / 0.45); }
+      a.x-card:active { transform: translateY(-1px) scale(0.995); }
+      .x-card--big { padding: 28px; min-height: 300px; }
+      .x-card__top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      .x-ico { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: var(--r-s); background: var(--x-accent-soft); color: var(--x-accent); box-shadow: inset 0 0 0 1px var(--x-accent-line); }
+      .x-card h2, .x-card h3 { font: var(--type-heading); }
+      .x-card--big h2 { font: var(--type-title); }
+      .x-fig { font: 400 clamp(40px, 6vw, 56px)/1 var(--x-mono); letter-spacing: -0.03em; }
+      .x-fig--sm { font: 400 32px/1 var(--x-mono); }
+      .x-kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; }
+      .x-kv div { padding: 10px 12px; border-radius: var(--r-s); background: var(--x-tile); border: 1px solid var(--stroke-secondary); }
+      .x-kv dt { font: var(--type-caption); color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.08em; }
+      .x-kv dd { margin: 4px 0 0; font: 400 20px/1.1 var(--x-mono); }
+      .x-go { display: inline-flex; align-items: center; gap: 6px; font: var(--type-label); color: var(--x-accent); }
+      .x-meta { font: var(--type-small); color: var(--text-secondary); }
+      .x-meta b { color: var(--text-primary); font-weight: var(--weight-medium); font-family: var(--x-mono); }
+      .x-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+      .x-done-chip { display: none; font: var(--type-tag); letter-spacing: 0.08em; text-transform: uppercase; color: var(--fill-system-green); }
+      .is-complete .x-done-chip { display: inline-flex; align-items: center; gap: 6px; }
+
+      /* progress bars */
+      .x-bar { height: 8px; border-radius: var(--r-pill); background: rgb(255 255 255 / 0.06); overflow: hidden; box-shadow: inset 0 0 0 1px var(--stroke-secondary); }
+      .x-bar--thin { height: 5px; }
+      .x-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--x-accent-dim), var(--x-accent)); transition: width 900ms var(--ease-out); }
+      .is-complete > .x-bar i, .x-bar.is-complete i { background: linear-gradient(90deg, var(--x-accent), #e2c88e); }
+
+      /* tasks */
+      .x-tasks { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+      .x-task {
+        position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 16px;
+        min-height: 64px; padding: 14px 18px; border-radius: var(--r-m); background: var(--x-panel); border: 1px solid var(--stroke-secondary);
+        cursor: pointer; transition: border-color var(--dur-quick) ease, background var(--dur-quick) ease;
+      }
+      .x-task:hover { border-color: var(--stroke-primary); }
+      .x-task input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+      .x-box { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; border: 1.5px solid var(--stroke-primary); color: var(--x-bg); transition: background var(--dur-quick) ease, border-color var(--dur-quick) ease, transform var(--dur-quick) var(--ease-out); }
+      .x-box svg { opacity: 0; transform: scale(0.6); transition: opacity var(--dur-quick) ease, transform var(--dur-quick) var(--ease-out); }
+      .x-task input:focus-visible + .x-box { outline: 2px solid var(--x-accent); outline-offset: 3px; }
+      .x-task input:checked + .x-box { background: var(--x-accent); border-color: var(--x-accent); }
+      .x-task input:checked + .x-box svg { opacity: 1; transform: none; }
+      .x-task:has(input:checked) { background: linear-gradient(90deg, var(--x-accent-soft), var(--x-panel) 60%); border-color: var(--x-accent-line); }
+      .x-task:has(input:checked) .x-task__title { color: var(--text-secondary); }
+      .x-task__text { display: grid; gap: 4px; }
+      .x-tag { justify-self: start; font: var(--type-tag); letter-spacing: 0.1em; text-transform: uppercase; color: var(--x-accent); }
+      .x-task__title { font: var(--type-body-strong); }
+      .x-pager { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+      /* report */
+      .x-panel { padding: 24px; border-radius: var(--r-l); background: var(--x-panel); border: 1px solid var(--stroke-secondary); display: grid; gap: 18px; }
+      .x-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      @media (min-width: 720px) { .x-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+      .x-stat { padding: 16px; border-radius: var(--r-m); background: var(--x-tile); border: 1px solid var(--stroke-secondary); display: grid; gap: 6px; }
+      .x-stat span { font: var(--type-caption); text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-secondary); }
+      .x-stat b { font: 400 32px/1 var(--x-mono); }
+      .x-group { display: grid; gap: 6px; padding-top: 14px; border-top: 1px solid var(--stroke-secondary); }
+      .x-group:first-of-type { border-top: 0; padding-top: 0; }
+      .x-group h4 { margin: 0 0 4px; font: var(--type-tag); letter-spacing: 0.14em; text-transform: uppercase; color: var(--text-secondary); }
+      .x-group ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+      .x-group li { font: var(--type-small); display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
+      .x-group li i { font-style: normal; color: var(--x-accent); font-family: var(--x-mono); }
+      .x-group li.is-open i { color: var(--text-secondary); }
+      .x-group li em { font-style: normal; color: var(--text-secondary); }
+      .x-empty { font: var(--type-small); color: var(--text-secondary); }
+      .x-cols { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); }
+      @media (min-width: 900px) { .x-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+      .x-split { display: grid; gap: 10px; }
+      .x-split > div { display: grid; grid-template-columns: 84px minmax(0, 1fr) 64px; align-items: center; gap: 12px; font: var(--type-small); }
+      .x-split > div > span:first-child { color: var(--text-secondary); }
+      .x-split > div > span:last-child { text-align: right; font-family: var(--x-mono); font-size: var(--size-meta); }
+      .x-split > div.x-split__all > span:first-child { color: var(--text-primary); font-weight: var(--weight-medium); }
+      .x-tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+      .x-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--tap); padding: 0 18px;
+        border-radius: var(--r-pill); border: 1px solid var(--stroke-primary); background: var(--x-panel-2); color: var(--text-primary);
+        font: var(--type-label); cursor: pointer; text-decoration: none;
+      }
+      .x-btn:hover { border-color: var(--x-accent-line); color: var(--x-accent); }
+      .x-btn--accent { background: var(--x-accent); border-color: var(--x-accent); color: var(--x-bg); }
+      .x-btn--accent:hover { color: var(--x-bg); filter: brightness(1.08); }
+      .x-btn--danger:hover, .x-btn--danger.is-armed { border-color: var(--fill-system-red); color: var(--fill-system-red); }
+      .x-tools input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; }
+      .x-tools label:focus-within { outline: 2px solid var(--x-accent); outline-offset: 3px; }
+      .x-details summary { cursor: pointer; font: var(--type-label); color: var(--text-secondary); min-height: var(--tap); display: flex; align-items: center; }
+      .x-details textarea { width: 100%; min-height: 120px; margin: 8px 0 10px; padding: 12px; border-radius: var(--r-s); border: 1px solid var(--stroke-primary); background: var(--x-bg); color: var(--text-primary); font: 400 var(--size-meta)/1.4 var(--x-mono); resize: vertical; }
+
+      /* notices and footer */
+      .x-notice { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 16px; border-radius: var(--r-m); background: var(--x-panel); border: 1px solid var(--x-accent-line); font: var(--type-small); color: var(--text-secondary); }
+      .x-notice p { flex: 1; }
+      .x-notice button { flex: none; min-height: var(--tap); min-width: var(--tap); border: 0; background: none; color: var(--text-secondary); font: var(--type-label); cursor: pointer; border-radius: var(--r-s); }
+      .x-notice--error { border-color: var(--fill-system-red); color: var(--text-primary); }
+      .x-toast {
+        position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 20px); z-index: 40; transform: translate(-50%, 20px); opacity: 0;
+        padding: 12px 18px; border-radius: var(--r-pill); background: var(--x-panel-2); border: 1px solid var(--x-accent-line); color: var(--text-primary);
+        font: var(--type-label); box-shadow: 0 12px 32px rgb(0 0 0 / 0.5); pointer-events: none; transition: opacity 240ms ease, transform 240ms var(--ease-out); max-width: calc(100% - 32px);
+      }
+      .x-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+      .x-foot { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--stroke-secondary); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font: var(--type-caption); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
+      .x-foot b { color: var(--x-accent); font-weight: var(--weight-medium); }
+    </style>
+  </head>
+  <body>
+    <div class="x-app" id="top">
+      <header class="x-head">
+        <a class="x-brand" href="#home" aria-label="YM Study Control, home">
+          <svg class="x-logo" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M24 2.5 43 13.5v21L24 45.5 5 34.5v-21Z" fill="none" stroke="currentColor" stroke-width="1.5" />
+            <path d="M24 7.5 38.6 16v16L24 40.5 9.4 32V16Z" fill="currentColor" opacity="0.08" />
+            <path d="M12 16.5l5 7 5-7M17 23.5V32M26 32V16.5l5 8 5-8V32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" />
+          </svg>
+          <span>
+            <span class="x-brand__tag" style="display:block">YOUR MISSION. YOUR PROGRESS.</span>
+            <span class="x-brand__sub">Your Personal Study Mission Control</span>
+          </span>
+        </a>
+        <nav class="x-tabs" aria-label="Main">
+          <a href="#home" data-tab="home">Home</a>
+          <a href="#lectures" data-tab="lectures">Lectures</a>
+          <a href="#labs" data-tab="labs">Labs</a>
+          <a href="#progress" data-tab="progress">My Progress</a>
+        </nav>
+      </header>
+      <div id="notices" style="display:grid;gap:8px;padding-top:16px"></div>
+      <main class="x-main" id="view" tabindex="-1"></main>
+      <footer class="x-foot">
+        <span>By <b>Youssef Mahdy</b></span>
+        <span>YM · Study Mission Control</span>
+      </footer>
+    </div>
+    <div class="x-toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      var YM_DATA = {
+        lec: {
+          1: [
+            ["Anatomy", "Anatomy of Mandible, Face, Scalp and Muscles of Mastication"],
+            ["Histology", "Muscular Tissue"],
+            ["Physiology", "Origination of Nervous System"],
+            ["Biochemistry", "Nucleic Acid Structure and DNA Organization"],
+            ["Pathology", "Introduction to Pathology"],
+            ["Parasitology", "Introduction to Medical Parasitology and Biology of Parasites"],
+            ["Microbiology", "Structure and Function of Bacterial Cell"],
+            ["Pharmacology", "Introduction to Pharmacology + Pharmacodynamics I"]
+          ],
+          2: [
+            ["Anatomy", "First Week of Embryological Development"],
+            ["Histology", "Nervous Tissue"],
+            ["Physiology", "Resting Membrane Potential"],
+            ["Biochemistry", "DNA Replication"],
+            ["Pathology", "Cell Adaptation and Growth Disturbance"],
+            ["Parasitology", "Classification of Medically Important Helminths (Trematodes)"],
+            ["Microbiology", "Virulence Factors of Bacteria + Viral Morphology, Structure and Replication"],
+            ["Pharmacology", "Pharmacodynamics II", 9]
+          ],
+          3: [
+            ["Anatomy", "Second Week of Embryological Development"],
+            ["Physiology", "Graded and Action Potential"],
+            ["Biochemistry", "DNA Transcription"],
+            ["Pathology", "Cell Injury"],
+            ["Parasitology", "Classification of Medically Important Helminths II (Cestodes) + III (Nematodes)"],
+            ["Pharmacology", "Pharmacokinetics I", 7]
+          ],
+          4: [
+            ["Anatomy", "Third Week of Embryological Development"],
+            ["Physiology", "Synaptic Transmission"],
+            ["Biochemistry", "Protein Synthesis"],
+            ["Microbiology", "Fungal Morphology, Structure and Replication", 5],
+            ["Pharmacology", "Pharmacokinetics II", 6]
+          ],
+          5: [
+            ["Anatomy", "Fourth to Eighth Week of Embryological Development"],
+            ["Physiology", "Autonomic Nervous System I"],
+            ["Biochemistry", "Regulation of Gene Expression"],
+            ["Parasitology", "Classification of Medically Important Protozoa"]
+          ],
+          6: [
+            ["Anatomy", "Placenta and Fetal Membranes"],
+            ["Physiology", "Autonomic Nervous System II"],
+            ["Biochemistry", "Basics of Molecular Biotechnology Techniques"],
+            ["Parasitology", "Biosafety of Medical Parasitology"],
+            ["Pharmacology", "Drugs in Extremes of Age (Pediatrics and Geriatrics)"]
+          ]
+        },
+        lab: {
+          1: [
+            ["Anatomy", "Mandible, Face, Scalp and Muscles of Mastication"],
+            ["Histology", "Muscular Tissue"],
+            ["Biochemistry", "DNA Extraction"],
+            ["Microbiology", "Structure and Function of Bacterial Cell"]
+          ],
+          2: [
+            ["Anatomy", "First Week of Embryological Development"],
+            ["Histology", "Nervous Tissue"],
+            ["Pathology", "Cell Adaptation and Growth Disturbance"],
+            ["Pharmacology", "Pharmacodynamics"]
+          ],
+          3: [
+            ["Anatomy", "Second Week of Embryological Development"],
+            ["Biochemistry", "Solution and Concentration"],
+            ["Parasitology", "Classification of Helminths (Importance)", 4],
+            ["Physiology", "Action Potential", 3]
+          ],
+          4: [
+            ["Anatomy", "Third Week of Embryological Development"],
+            ["Biochemistry", "DNA Detection and Agarose Gel Electrophoresis"],
+            ["Microbiology", "Fungal Morphology and Structure", 4],
+            ["Pharmacology", "Pharmacokinetics", 5],
+            ["Parasitology", "Demonstration of Medically Important Cestodes and Nematodes", 3]
+          ],
+          5: [
+            ["Anatomy", "Fourth to Eighth Week of Embryological Development"],
+            ["Biochemistry", "Extraction, Assessment and Detection of Protein"],
+            ["Pathology", "Cell Injury"],
+            ["Parasitology", "Classification of Medically Important Protozoa"]
+          ],
+          6: [
+            ["Anatomy", "Placenta and Fetal Membranes"],
+            ["Pharmacology", "Dosage Form and Prescription Writing", 3],
+            ["Physiology", "Autonomic Nervous System", 2]
+          ]
+        }
+      };
+    </script>
+    <script src="hark.js"></script>
+    <script>
+      (function () {
+        "use strict";
+        document.documentElement.setAttribute("data-theme", "dark");
+
+        var SUBJECTS = ["Anatomy", "Histology", "Biochemistry", "Pathology", "Microbiology", "Physiology", "Pharmacology", "Parasitology"];
+        var WEEKS = [1, 2, 3, 4, 5, 6];
+        var KIND = {
+          lec: { name: "Lectures", one: "Lecture", prefix: "L", route: "lectures" },
+          lab: { name: "Labs", one: "Lab", prefix: "B", route: "labs" }
+        };
+        var EXPECT = { lec: 36, lab: 24, all: 60 };
+        var EXPECT_WEEK = { lec: [8, 8, 6, 5, 4, 5], lab: [4, 4, 4, 5, 4, 3] };
+        var STORE_KEY = "ym-study-control-v1";
+
+        /* Build tasks with stable ids: L-w1-1 ... B-w6-3. A third entry pins the slot number so ids survive timetable changes. */
+        var TASKS = [], BY_ID = {}, problems = [];
+        ["lec", "lab"].forEach(function (k) {
+          WEEKS.forEach(function (w) {
+            (YM_DATA[k][w] || []).forEach(function (t, i) {
+              var id = KIND[k].prefix + "-w" + w + "-" + (t[2] || i + 1);
+              if (BY_ID[id]) problems.push("Duplicate id " + id);
+              if (SUBJECTS.indexOf(t[0]) < 0) problems.push("Unknown subject " + t[0]);
+              var task = { id: id, kind: k, week: w, subject: t[0], title: t[1] };
+              TASKS.push(task);
+              BY_ID[id] = task;
+            });
+          });
+        });
+        var nLec = TASKS.filter(function (t) { return t.kind === "lec"; }).length;
+        var nLab = TASKS.filter(function (t) { return t.kind === "lab"; }).length;
+        if (nLec !== EXPECT.lec) problems.push("Lectures total " + nLec + ", expected " + EXPECT.lec);
+        if (nLab !== EXPECT.lab) problems.push("Labs total " + nLab + ", expected " + EXPECT.lab);
+        if (TASKS.length !== EXPECT.all) problems.push("Overall total " + TASKS.length + ", expected " + EXPECT.all);
+        ["lec", "lab"].forEach(function (k) {
+          WEEKS.forEach(function (w, i) {
+            var c = TASKS.filter(function (t) { return t.kind === k && t.week === w; }).length;
+            if (c !== EXPECT_WEEK[k][i]) problems.push(KIND[k].name + " week " + w + " has " + c + ", expected " + EXPECT_WEEK[k][i]);
+          });
+        });
+        if (Object.keys(BY_ID).length !== TASKS.length) problems.push("Task ids are not unique");
+        console.assert(problems.length === 0, problems.join("; "));
+
+        /* State + storage with in-memory fallback */
+        var done = {};
+        var storageOK = false;
+        try {
+          var probe = "__ym_probe__";
+          window.localStorage.setItem(probe, "1");
+          window.localStorage.removeItem(probe);
+          storageOK = true;
+        } catch (e) { storageOK = false; }
+        function load() {
+          if (!storageOK) return;
+          try {
+            var raw = window.localStorage.getItem(STORE_KEY);
+            if (raw) {
+              var saved = JSON.parse(raw);
+              applyIds(parseIds(saved));
+              if (!saved || saved.version !== 4) save();
+            }
+          } catch (e) { /* corrupt data: start clean */ }
+        }
+        function save() {
+          if (!storageOK) return;
+          try { window.localStorage.setItem(STORE_KEY, JSON.stringify(snapshot())); }
+          catch (e) { storageOK = false; showStorageNotice(); }
+        }
+        function snapshot() {
+          return {
+            app: "ym-study-control",
+            version: 4,
+            exportedAt: new Date().toISOString(),
+            completed: TASKS.filter(function (t) { return done[t.id]; }).map(function (t) { return t.id; })
+          };
+        }
+        function parseIds(obj) {
+          var ids = null;
+          if (Array.isArray(obj)) ids = obj;
+          else if (obj && Array.isArray(obj.completed)) ids = obj.completed;
+          else if (obj && obj.done && typeof obj.done === "object") ids = Object.keys(obj.done).filter(function (k) { return obj.done[k]; });
+          if (!ids) throw new Error("Not a YM backup");
+          var v = obj && obj.version;
+          if (v === 4) return ids;
+          if (v === 3) return migrateV3(ids);
+          return migrateV3(v === 2 ? migrateV2(ids) : migrateV1(ids));
+        }
+        /* v3 → v4: one task per timetable cell. A merged lecture is done if either old part was done.
+           L-w1-8+9 → L-w1-8, L-w2-7+8 → L-w2-7, L-w3-5+6 → L-w3-5. Removed ids drop in applyIds. */
+        function migrateV3(ids) {
+          var out = ids.slice();
+          [["L-w1-9", "L-w1-8"], ["L-w2-8", "L-w2-7"], ["L-w3-6", "L-w3-5"]].forEach(function (p) {
+            if (ids.indexOf(p[0]) >= 0 && out.indexOf(p[1]) < 0) out.push(p[1]);
+          });
+          return out;
+        }
+        /* v1: Protozoa moved from week 4 (L-w4-4) to week 5 (L-w5-4). Unknown ids drop in applyIds. */
+        function migrateV1(ids) {
+          var out = ids.filter(function (id) { return id !== "L-w4-4"; });
+          if (ids.indexOf("L-w4-4") >= 0) out.push("L-w5-4");
+          return out;
+        }
+        /* v2 merged two lecture pairs: a checked merged lecture means both halves are done. */
+        function migrateV2(ids) {
+          var out = ids.filter(function (id) { return id !== "L-w1-9" && id !== "L-w2-8"; });
+          if (ids.indexOf("L-w1-8") >= 0) out.push("L-w1-9");
+          if (ids.indexOf("L-w2-7") >= 0) out.push("L-w2-8");
+          return out;
+        }
+        function applyIds(ids) {
+          var next = {}, n = 0;
+          ids.forEach(function (id) { if (BY_ID[id] && !next[id]) { next[id] = true; n++; } });
+          done = next;
+          return n;
+        }
+
+        /* Stats */
+        function pick(kind, scope) {
+          return TASKS.filter(function (t) {
+            if (kind !== "all" && t.kind !== kind) return false;
+            if (!scope) return true;
+            if (/^w\d$/.test(scope)) return t.week === +scope.slice(1);
+            return t.subject === scope;
+          });
+        }
+        function stat(key) {
+          var p = key.split(":"), list = pick(p[0], p[1]);
+          var d = list.filter(function (t) { return done[t.id]; }).length;
+          return { total: list.length, done: d, rem: list.length - d, pct: list.length ? Math.round((d * 100) / list.length) : 0 };
+        }
+        function refresh(root) {
+          (root || document).querySelectorAll("[data-k]").forEach(function (el) {
+            var s = stat(el.getAttribute("data-k")), f = el.getAttribute("data-f");
+            if (f === "bar") {
+              el.style.width = s.pct + "%";
+              var bar = el.parentNode;
+              bar.setAttribute("aria-valuenow", s.pct);
+              bar.classList.toggle("is-complete", s.pct === 100);
+            } else if (f === "pct") el.textContent = s.pct + "%";
+            else if (f === "frac") el.textContent = s.done + "/" + s.total;
+            else el.textContent = s[f];
+          });
+          document.querySelectorAll("[data-kc]").forEach(function (el) {
+            el.classList.toggle("is-complete", stat(el.getAttribute("data-kc")).pct === 100);
+          });
+        }
+
+        /* Markup helpers */
+        function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+        function n(key, f) { return '<span data-k="' + key + '" data-f="' + f + '">0</span>'; }
+        function bar(key, label, thin) {
+          return '<div class="x-bar' + (thin ? " x-bar--thin" : "") + '" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="' + esc(label) + '"><i data-k="' + key + '" data-f="bar"></i></div>';
+        }
+        function pad(w) { return (w < 10 ? "0" : "") + w; }
+        var CHECK = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        var DONE = '<span class="x-done-chip"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>Complete</span>';
+        var ARROW = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        var BACK = '<svg width="18" height="18" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8H3M7 4L3 8l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        var ICON = {
+          lec: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M3 5.5c3-1.3 6-1.3 9 .5 3-1.8 6-1.8 9-.5v13c-3-1.3-6-1.3-9 .5-3-1.8-6-1.8-9-.5z"/><path d="M12 6v13"/></svg>',
+          lab: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><path d="M9 3h6M10 3v6L4.5 18.5A1.7 1.7 0 0 0 6 21h12a1.7 1.7 0 0 0 1.5-2.5L14 9V3"/><path d="M7 15h10"/></svg>',
+          all: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke-linecap="round"/></svg>'
+        };
+        function top(kicker, title, lede, back) {
+          return '<div class="x-top">' + (back ? '<a class="x-back" href="' + back[0] + '">' + BACK + esc(back[1]) + "</a>" : "") +
+            '<p class="x-kicker">' + esc(kicker) + '</p><h1 class="x-title">' + esc(title) + "</h1>" + (lede ? '<p class="x-lede">' + lede + "</p>" : "") + "</div>";
+        }
+        function kv(key, total) {
+          return '<dl class="x-kv"><div><dt>Total</dt><dd>' + total + "</dd></div><div><dt>Completed</dt><dd>" + n(key, "done") + "</dd></div><div><dt>Remaining</dt><dd>" + n(key, "rem") + "</dd></div></dl>";
+        }
+
+        /* Views */
+        function viewHome() {
+          var cards = [
+            ["lec", "Module 01", "Lectures", "#lectures", "Open lectures"],
+            ["lab", "Module 02", "Labs", "#labs", "Open labs"],
+            ["all", "Overview", "My Progress", "#progress", "Open report"]
+          ].map(function (c) {
+            return '<a class="x-card x-card--big" href="' + c[3] + '" data-kc="' + c[0] + '"><div class="x-card__top"><span class="x-ico">' + ICON[c[0]] + '</span><span class="x-kicker">' + c[1] + "</span></div>" +
+              '<div class="x-row"><h2>' + c[2] + "</h2>" + DONE + '</div><p class="x-fig">' + n(c[0], "pct") + "</p>" + kv(c[0], stat(c[0]).total) +
+              bar(c[0], c[2] + " progress") + '<span class="x-go">' + c[4] + ARROW + "</span></a>";
+          }).join("");
+          var next = TASKS.filter(function (t) { return !done[t.id]; })[0];
+          var nextLine = next
+            ? 'Next target: <a class="link" href="#' + KIND[next.kind].route + "/" + next.week + '">Week ' + next.week + " " + KIND[next.kind].one.toLowerCase() + ", " + esc(next.subject) + " – " + esc(next.title) + "</a>"
+            : "Every lecture and lab is complete. Mission accomplished.";
+          return top("Mission control", "Youssef, here’s where you stand.", nextLine) + '<div class="x-grid x-grid--3">' + cards + "</div>";
+        }
+
+        function viewKind(k) {
+          var K = KIND[k];
+          var weeks = WEEKS.map(function (w) {
+            var key = k + ":w" + w, s = stat(key), subs = [];
+            pick(k, "w" + w).forEach(function (t) { if (subs.indexOf(t.subject) < 0) subs.push(t.subject); });
+            return '<a class="x-card" href="#' + K.route + "/" + w + '" data-kc="' + key + '"><div class="x-row"><span class="x-kicker">Week ' + pad(w) + "</span>" + DONE + "</div>" +
+              '<div class="x-row"><h3>' + s.total + " " + (s.total === 1 ? K.one : K.name).toLowerCase() + '</h3><span class="x-fig--sm">' + n(key, "pct") + "</span></div>" +
+              '<p class="x-meta">' + esc(subs.join(" · ")) + "</p>" + bar(key, "Week " + w + " " + K.name.toLowerCase() + " progress") +
+              '<p class="x-meta"><b>' + n(key, "done") + "</b> completed · <b>" + n(key, "rem") + "</b> remaining</p></a>";
+          }).join("");
+          return top(K.name, K.name + ", week by week", "<b>" + n(k, "done") + "</b> of " + stat(k).total + " " + K.name.toLowerCase() + " completed, " + n(k, "rem") + " remaining.", ["#home", "Home"]) +
+            '<div class="x-panel" data-kc="' + k + '"><div class="x-row"><span class="x-h2">All ' + K.name.toLowerCase() + "</span><span class=\"x-fig--sm\">" + n(k, "pct") + "</span></div>" + bar(k, "All " + K.name.toLowerCase() + " progress") + "</div>" +
+            '<div class="x-grid x-grid--weeks">' + weeks + "</div>";
+        }
+
+        function viewWeek(k, w) {
+          var K = KIND[k], key = k + ":w" + w, list = pick(k, "w" + w);
+          var rows = list.map(function (t) {
+            return '<li><label class="x-task"><input type="checkbox" data-id="' + t.id + '"' + (done[t.id] ? " checked" : "") + '><span class="x-box">' + CHECK + "</span>" +
+              '<span class="x-task__text"><span class="x-tag">' + esc(t.subject) + '</span><span class="x-task__title">' + esc(t.title) + "</span></span></label></li>";
+          }).join("");
+          var pager = '<div class="x-pager">' +
+            (w > 1 ? '<a class="x-btn" href="#' + K.route + "/" + (w - 1) + '">' + BACK + "Week " + (w - 1) + "</a>" : "<span></span>") +
+            (w < 6 ? '<a class="x-btn" href="#' + K.route + "/" + (w + 1) + '">Week ' + (w + 1) + ARROW + "</a>" : "<span></span>") + "</div>";
+          return top("Week " + pad(w) + " · " + K.name, "Week " + w + " " + K.name.toLowerCase(), "Check off each " + K.one.toLowerCase() + " as you finish it. Progress saves instantly.", ["#" + K.route, "All weeks"]) +
+            '<div class="x-panel" data-kc="' + key + '"><div class="x-row"><span class="x-h2">Week ' + w + " <small>" + list.length + " " + K.name.toLowerCase() + '</small></span><span class="x-fig--sm">' + n(key, "pct") + "</span></div>" +
+            bar(key, "Week " + w + " " + K.name.toLowerCase() + " progress") + '<p class="x-meta"><b>' + n(key, "done") + "</b> completed · <b>" + n(key, "rem") + "</b> remaining</p></div>" +
+            '<ul class="x-tasks">' + rows + "</ul>" + pager;
+        }
+
+        function groupList(filterFn, mark, showKind, emptyText) {
+          var out = WEEKS.map(function (w) {
+            var items = TASKS.filter(function (t) { return t.week === w && filterFn(t); });
+            if (!items.length) return "";
+            return '<div class="x-group"><h4>Week ' + w + "</h4><ul>" + items.map(function (t) {
+              return "<li" + (mark === "✓" ? "" : ' class="is-open"') + "><i>" + mark + "</i><span>" + (showKind ? "<em>" + KIND[t.kind].one + " · </em>" : "") + esc(t.subject) + " – " + esc(t.title) + "</span></li>";
+            }).join("") + "</ul></div>";
+          }).join("");
+          return out || '<p class="x-empty">' + emptyText + "</p>";
+        }
+
+        function split(rows) {
+          return '<div class="x-split">' + rows.map(function (r) {
+            return "<div" + (r[2] ? ' class="x-split__all"' : "") + "><span>" + r[0] + "</span>" + bar(r[1], r[0], !r[2]) + "<span>" + n(r[1], "frac") + "</span></div>";
+          }).join("") + "</div>";
+        }
+
+        function viewProgress() {
+          var weekly = WEEKS.map(function (w) {
+            var key = "all:w" + w;
+            return '<div class="x-card" data-kc="' + key + '"><div class="x-row"><span class="x-kicker">Week ' + pad(w) + "</span>" + DONE + '</div><div class="x-row"><h3>' + n(key, "pct") + ' <span class="x-meta">combined</span></h3></div>' +
+              split([["Lectures", "lec:w" + w], ["Labs", "lab:w" + w], ["Combined", key, true]]) + "</div>";
+          }).join("");
+          var subjects = SUBJECTS.map(function (s) {
+            var a = stat("all:" + s);
+            return '<div class="x-card" data-kc="all:' + s + '"><div class="x-row"><h3>' + s + '</h3><span class="x-fig--sm" style="font-size:22px">' + n("all:" + s, "pct") + "</span></div>" +
+              bar("all:" + s, s + " progress") + '<p class="x-meta"><b>' + n("all:" + s, "done") + "</b> of " + a.total + " done</p>" +
+              split([["Lectures", "lec:" + s], ["Labs", "lab:" + s]]) + "</div>";
+          }).join("");
+          return top("Report", "My progress", "Everything you’ve finished and everything still ahead, across " + EXPECT.all + " tasks.", ["#home", "Home"]) +
+            '<section class="x-panel" aria-labelledby="h-a" data-kc="all"><div class="x-row"><h2 class="x-h2" id="h-a">Overall</h2>' + DONE + "</div>" +
+            '<div class="x-stats"><div class="x-stat"><span>Total</span><b>' + EXPECT.all + '</b></div><div class="x-stat"><span>Completed</span><b>' + n("all", "done") + '</b></div><div class="x-stat"><span>Remaining</span><b>' + n("all", "rem") + '</b></div><div class="x-stat"><span>Overall</span><b>' + n("all", "pct") + "</b></div></div>" +
+            split([["Lectures", "lec"], ["Labs", "lab"], ["Overall", "all", true]]) + "</section>" +
+            '<div class="x-cols"><section class="x-panel" aria-labelledby="h-b"><h2 class="x-h2" id="h-b">Completed lectures <small>' + n("lec", "done") + " of " + EXPECT.lec + "</small></h2>" +
+            groupList(function (t) { return t.kind === "lec" && done[t.id]; }, "✓", false, "No lectures completed yet.") + "</section>" +
+            '<section class="x-panel" aria-labelledby="h-c"><h2 class="x-h2" id="h-c">Completed labs <small>' + n("lab", "done") + " of " + EXPECT.lab + "</small></h2>" +
+            groupList(function (t) { return t.kind === "lab" && done[t.id]; }, "✓", false, "No labs completed yet.") + "</section></div>" +
+            '<section class="x-panel" aria-labelledby="h-d"><h2 class="x-h2" id="h-d">Remaining tasks <small>' + n("all", "rem") + " left</small></h2>" +
+            groupList(function (t) { return !done[t.id]; }, "○", true, "Nothing left. Every lecture and lab is done.") + "</section>" +
+            '<section class="x-top" aria-labelledby="h-e"><h2 class="x-h2" id="h-e">Weekly report <small>Lectures + labs</small></h2><div class="x-grid x-grid--weeks">' + weekly + "</div></section>" +
+            '<section class="x-top" aria-labelledby="h-f"><h2 class="x-h2" id="h-f">Subject report <small>Lectures + labs per subject</small></h2><div class="x-grid x-grid--subj">' + subjects + "</div></section>" +
+            '<section class="x-panel" aria-labelledby="h-g"><h2 class="x-h2" id="h-g">Backup and reset</h2>' +
+            '<p class="x-meta">Export saves your checked items as a JSON file; Import loads one back. ' + (storageOK ? "Progress also saves in this browser automatically." : "This browser isn’t saving progress here, so export a backup before you leave.") + "</p>" +
+            '<div class="x-tools"><button class="x-btn x-btn--accent" type="button" id="btn-export">Export JSON</button>' +
+            '<label class="x-btn">Import JSON<input type="file" id="file-import" accept="application/json,.json"></label>' +
+            '<button class="x-btn x-btn--danger" type="button" id="btn-reset">Reset all</button>' +
+            '<span id="reset-confirm" hidden style="display:none;gap:8px;align-items:center;flex-wrap:wrap"><span class="x-meta">Clear all ' + EXPECT.all + ' checkmarks?</span><button class="x-btn x-btn--danger is-armed" type="button" id="btn-reset-yes">Yes, reset</button><button class="x-btn" type="button" id="btn-reset-no">Cancel</button></span></div>' +
+            '<details class="x-details"><summary>Backup as text (if downloads are blocked)</summary><textarea id="backup-text" aria-label="Backup JSON" spellcheck="false"></textarea>' +
+            '<div class="x-tools"><button class="x-btn" type="button" id="btn-copy">Copy</button><button class="x-btn" type="button" id="btn-load-text">Load from text</button></div></details></section>';
+        }
+
+        /* Router */
+        var viewEl = document.getElementById("view");
+        function route() {
+          var parts = (location.hash || "#home").slice(1).split("/");
+          var name = parts[0] || "home", w = parseInt(parts[1], 10);
+          var html, tab = name;
+          if (name === "lectures" || name === "labs") {
+            var k = name === "lectures" ? "lec" : "lab";
+            html = w >= 1 && w <= 6 ? viewWeek(k, w) : viewKind(k);
+          } else if (name === "progress") html = viewProgress();
+          else { html = viewHome(); tab = "home"; }
+          viewEl.innerHTML = '<div class="x-view">' + html + "</div>";
+          document.querySelectorAll(".x-tabs a").forEach(function (a) {
+            if (a.getAttribute("data-tab") === tab) a.setAttribute("aria-current", "page");
+            else a.removeAttribute("aria-current");
+          });
+          var h1 = viewEl.querySelector("h1");
+          document.title = (h1 ? h1.textContent + " · " : "") + "YM Study Control";
+          if (tab === "progress") { var ta = document.getElementById("backup-text"); if (ta) ta.value = JSON.stringify(snapshot(), null, 2); }
+          requestAnimationFrame(function () { requestAnimationFrame(function () { refresh(viewEl); }); });
+        }
+        window.addEventListener("hashchange", function () { route(); window.scrollTo(0, 0); viewEl.focus({ preventScroll: true }); });
+
+        /* Interactions */
+        viewEl.addEventListener("change", function (e) {
+          var el = e.target;
+          if (el.matches("input[type=checkbox][data-id]")) {
+            var id = el.getAttribute("data-id");
+            if (!BY_ID[id]) return;
+            if (el.checked) done[id] = true; else delete done[id];
+            save();
+            refresh();
+          } else if (el.id === "file-import" && el.files && el.files[0]) {
+            var reader = new FileReader();
+            reader.onload = function () { importText(String(reader.result)); el.value = ""; };
+            reader.onerror = function () { toast("Couldn’t read that file."); };
+            reader.readAsText(el.files[0]);
+          }
+        });
+        viewEl.addEventListener("click", function (e) {
+          var b = e.target.closest("button");
+          if (!b) return;
+          var confirmBox = document.getElementById("reset-confirm");
+          if (b.id === "btn-export") exportJSON();
+          else if (b.id === "btn-reset") { confirmBox.hidden = false; confirmBox.style.display = "inline-flex"; document.getElementById("btn-reset-no").focus(); }
+          else if (b.id === "btn-reset-no") { confirmBox.hidden = true; confirmBox.style.display = "none"; }
+          else if (b.id === "btn-reset-yes") { done = {}; save(); route(); toast("All progress reset."); }
+          else if (b.id === "btn-copy") {
+            var ta = document.getElementById("backup-text");
+            ta.select();
+            var ok = false;
+            try { if (navigator.clipboard) { navigator.clipboard.writeText(ta.value).then(function () { toast("Backup copied."); }, function () { toast("Text selected. Copy it manually."); }); ok = true; } } catch (err) {}
+            if (!ok) { try { document.execCommand("copy"); toast("Backup copied."); } catch (err) { toast("Text selected. Copy it manually."); } }
+          } else if (b.id === "btn-load-text") importText(document.getElementById("backup-text").value);
+        });
+        function importText(txt) {
+          try {
+            var count = applyIds(parseIds(JSON.parse(txt)));
+            save();
+            route();
+            toast("Imported: " + count + " of " + EXPECT.all + " tasks completed.");
+          } catch (e) { toast("That file isn’t a valid YM backup."); }
+        }
+        function exportJSON() {
+          var data = JSON.stringify(snapshot(), null, 2);
+          var name = "ym-study-progress-" + new Date().toISOString().slice(0, 10) + ".json";
+          try {
+            var blob = new Blob([data], { type: "application/json" });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement("a");
+            a.href = url; a.download = name; a.style.display = "none";
+            document.body.appendChild(a); a.click(); a.remove();
+            setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+            toast("Exported " + name);
+          } catch (e) {
+            toast("Download blocked. Use “Backup as text” below.");
+          }
+          var ta = document.getElementById("backup-text");
+          if (ta) ta.value = data;
+        }
+
+        var toastEl = document.getElementById("toast"), toastT;
+        function toast(msg) {
+          toastEl.textContent = msg;
+          toastEl.classList.add("is-on");
+          clearTimeout(toastT);
+          toastT = setTimeout(function () { toastEl.classList.remove("is-on"); }, 2800);
+        }
+
+        var notices = document.getElementById("notices");
+        function showStorageNotice() {
+          if (document.getElementById("storage-notice")) return;
+          var d = document.createElement("div");
+          d.className = "x-notice"; d.id = "storage-notice"; d.setAttribute("role", "note");
+          d.innerHTML = '<p>Progress is kept for this session only, since this browser blocks saving here. Use <a class="link" href="#progress">Export</a> to keep a backup.</p><button type="button" aria-label="Dismiss notice">✕</button>';
+          d.querySelector("button").addEventListener("click", function () { d.remove(); });
+          notices.appendChild(d);
+        }
+        if (problems.length) {
+          var err = document.createElement("div");
+          err.className = "x-notice x-notice--error"; err.setAttribute("role", "alert");
+          err.innerHTML = "<p>Data check failed: " + esc(problems.join("; ")) + "</p>";
+          notices.appendChild(err);
+        }
+
+        load();
+        if (!storageOK) showStorageNotice();
+        route();
+      })();
+    </script>
+  </body>
+</html>
