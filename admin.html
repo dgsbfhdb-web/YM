@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>YM Admin · Student Progress</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400&display=swap">
+<style>
+:root{--bg:#07090c;--card:#0f1318;--line:#2a323c;--ink:#e8edf2;--mute:#9aa6b2;--acc:#7fd1a8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Geist,system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:32px 18px 60px}
+.k{font-family:"Geist Mono",monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);margin:0 0 6px}
+h1{margin:0 0 6px;font-size:30px}
+p.l{margin:0 0 24px;color:var(--mute)}
+form{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+input{flex:1;min-width:200px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:16px}
+button{padding:12px 18px;border:0;border-radius:10px;background:var(--acc);color:#06110b;font-weight:600;font-size:15px;cursor:pointer}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat b{display:block;font-size:26px}
+.stat span{color:var(--mute);font-size:13px}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:12px 14px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:500;font-family:"Geist Mono",monospace;font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+tr:last-child td{border-bottom:0}
+.bar{width:120px;height:8px;background:#1b2128;border-radius:4px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:8px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.msg{color:var(--mute)}
+.err{color:#ff8a8a}
+footer{margin-top:30px;color:var(--mute);font-size:13px}
+</style>
+</head>
+<body>
+<main>
+<p class="k">YM · Admin</p>
+<h1>Student progress</h1>
+<p class="l">Everyone who signed in with a name, and how far each one is out of 36 lectures and 24 labs.</p>
+<form id="f"><input id="pw" type="password" placeholder="Admin password" autocomplete="current-password" required><button>Show</button></form>
+<div id="out"></div>
+<footer>By Youssef Mahdy</footer>
+</main>
+<script>
+(function(){
+  var API = "https://script.google.com/macros/s/AKfycbz0xP2swDIcKWUcbkAo0mwWYcMD8nPNwLD4mSRwwEpFcpIGb1o7Q48nUmvzszGivyUu7A/exec";
+  var out = document.getElementById("out");
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+  function fmt(d){if(!d)return"";var t=new Date(d);return isNaN(t)?esc(d):t.toLocaleString();}
+  function load(pw){
+    out.innerHTML='<p class="msg">Loading…</p>';
+    fetch(API+"?action=admin&pw="+encodeURIComponent(pw)).then(function(r){return r.json();}).then(function(d){
+      if(!d.ok){out.innerHTML='<p class="err">Wrong password.</p>';return;}
+      try{sessionStorage.setItem("ym-admin",pw);}catch(e){}
+      var rows=(d.rows||[]).sort(function(a,b){return (b.total||0)-(a.total||0);});
+      if(!rows.length){out.innerHTML='<p class="msg">No students yet.</p>';return;}
+      var avg=Math.round(rows.reduce(function(s,r){return s+(Number(r.percent)||0);},0)/rows.length);
+      var fin=rows.filter(function(r){return Number(r.total)>=60;}).length;
+      var html='<div class="stats"><div class="stat"><b>'+rows.length+'</b><span>Students</span></div><div class="stat"><b>'+avg+'%</b><span>Average progress</span></div><div class="stat"><b>'+fin+'</b><span>Finished all 60</span></div></div>';
+      html+='<div class="wrap"><table><thead><tr><th>#</th><th>Name</th><th>Lectures</th><th>Labs</th><th>Progress</th><th>Last update</th></tr></thead><tbody>';
+      rows.forEach(function(r,i){var p=Number(r.percent)||0;
+        html+='<tr><td>'+(i+1)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.lectures)+' / 36</td><td>'+esc(r.labs)+' / 24</td><td><span class="bar"><i style="width:'+Math.min(p,100)+'%"></i></span>'+p+'%</td><td>'+fmt(r.updated)+'</td></tr>';});
+      out.innerHTML=html+'</tbody></table></div>';
+    }).catch(function(){out.innerHTML='<p class="err">Couldn’t reach the progress sheet.</p>';});
+  }
+  document.getElementById("f").addEventListener("submit",function(e){e.preventDefault();load(document.getElementById("pw").value);});
+  try{var s=sessionStorage.getItem("ym-admin");if(s)load(s);}catch(e){}
+})();
+</script>
+</body>
+</html>

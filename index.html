@@ -191,7 +191,16 @@
       .x-foot { margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--stroke-secondary); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font: var(--type-caption); letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-secondary); }
       .x-foot b { color: var(--x-accent); font-weight: var(--weight-medium); }
     </style>
-  </head>
+  <style>
+.ym-name{position:fixed;inset:0;z-index:999;background:rgba(5,7,10,.88);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px}
+.ym-name__box{width:100%;max-width:420px;background:#0f1318;border:1px solid #2a323c;border-radius:16px;padding:28px;color:#e8edf2;font-family:Geist,system-ui,sans-serif}
+.ym-name__k{font-family:"Geist Mono",monospace;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#7fd1a8;margin:0 0 8px}
+.ym-name__box h2{margin:0 0 8px;font-size:24px}
+.ym-name__box p{margin:0 0 16px;color:#9aa6b2;font-size:14px}
+.ym-name__box input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:10px;border:1px solid #2a323c;background:#07090c;color:#e8edf2;font-size:16px;margin-bottom:12px}
+.ym-name__box button{width:100%;padding:12px;border:0;border-radius:10px;background:#7fd1a8;color:#06110b;font-weight:600;font-size:16px;cursor:pointer}
+</style>
+</head>
   <body>
     <div class="x-app" id="top">
       <header class="x-head">
@@ -329,6 +338,9 @@
         var EXPECT = { lec: 36, lab: 24, all: 60 };
         var EXPECT_WEEK = { lec: [8, 8, 6, 5, 4, 5], lab: [4, 4, 4, 5, 4, 3] };
         var STORE_KEY = "ym-study-control-v1";
+        var API = "https://script.google.com/macros/s/AKfycbz0xP2swDIcKWUcbkAo0mwWYcMD8nPNwLD4mSRwwEpFcpIGb1o7Q48nUmvzszGivyUu7A/exec";
+        var NAME_KEY = "ym-student-name";
+        var studentName = "";
 
         /* Build tasks with stable ids: L-w1-1 ... B-w6-3. A third entry pins the slot number so ids survive timetable changes. */
         var TASKS = [], BY_ID = {}, problems = [];
@@ -382,6 +394,56 @@
           if (!storageOK) return;
           try { window.localStorage.setItem(STORE_KEY, JSON.stringify(snapshot())); }
           catch (e) { storageOK = false; showStorageNotice(); }
+          syncUp();
+        }
+        var syncT;
+        function syncUp() {
+          if (!studentName || API.indexOf("http") !== 0) return;
+          clearTimeout(syncT);
+          syncT = setTimeout(function () {
+            fetch(API, { method: "POST", body: JSON.stringify({ name: studentName, completed: snapshot().completed }) })
+              .catch(function () { toast("Saved on this device. Sync will retry on next tick."); });
+          }, 600);
+        }
+        function syncDown(cb) {
+          if (!studentName || API.indexOf("http") !== 0) { cb && cb(); return; }
+          fetch(API + "?action=load&name=" + encodeURIComponent(studentName))
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+              if (d && d.ok && Array.isArray(d.completed) && d.completed.length) { applyIds(d.completed); try { window.localStorage.setItem(STORE_KEY, JSON.stringify(snapshot())); } catch (e) {} }
+              else if (Object.keys(done).length) syncUp();
+              cb && cb();
+            })
+            .catch(function () { cb && cb(); });
+        }
+        function askName() {
+          var wrap = document.createElement("div");
+          wrap.className = "ym-name";
+          wrap.innerHTML = '<form class="ym-name__box"><p class="ym-name__k">YM · Study Mission Control</p><h2>Enter your name</h2><p>Your progress is saved under this name. Use the same name on any device.</p><input id="ym-name-in" type="text" maxlength="60" autocomplete="name" placeholder="Full name" required><button type="submit">Start</button></form>';
+          document.body.appendChild(wrap);
+          var inp = wrap.querySelector("input");
+          inp.value = studentName || "";
+          setTimeout(function () { inp.focus(); }, 50);
+          wrap.querySelector("form").addEventListener("submit", function (e) {
+            e.preventDefault();
+            var v = inp.value.trim();
+            if (!v) return;
+            studentName = v;
+            try { window.localStorage.setItem(NAME_KEY, v); } catch (err) {}
+            wrap.remove();
+            done = {};
+            syncDown(function () { route(); showWho(); toast("Welcome, " + v + "."); });
+          });
+        }
+        function showWho() {
+          var old = document.getElementById("ym-who");
+          if (old) old.remove();
+          if (!studentName) return;
+          var d = document.createElement("div");
+          d.className = "x-notice"; d.id = "ym-who";
+          d.innerHTML = "<p>Signed in as <strong>" + esc(studentName) + "</strong></p><button type=\"button\" aria-label=\"Change name\">Change</button>";
+          d.querySelector("button").addEventListener("click", function () { askName(); });
+          notices.insertBefore(d, notices.firstChild);
         }
         function snapshot() {
           return {
@@ -692,7 +754,10 @@
 
         load();
         if (!storageOK) showStorageNotice();
+        try { studentName = window.localStorage.getItem(NAME_KEY) || ""; } catch (e) {}
         route();
+        if (studentName) { showWho(); syncDown(function () { route(); }); }
+        else askName();
       })();
     </script>
   </body>
