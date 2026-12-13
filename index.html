@@ -211,8 +211,7 @@
             <path d="M12 16.5l5 7 5-7M17 23.5V32M26 32V16.5l5 8 5-8V32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter" />
           </svg>
           <span>
-            <span class="x-brand__tag" style="display:block">YOUR MISSION. YOUR PROGRESS.</span>
-            <span class="x-brand__sub">Your Personal Study Mission Control</span>
+            <span class="x-brand__tag" style="display:block">Youssef Mahdy</span>
           </span>
         </a>
         <nav class="x-tabs" aria-label="Main">
@@ -226,7 +225,7 @@
       <main class="x-main" id="view" tabindex="-1"></main>
       <footer class="x-foot">
         <span>By <b>Youssef Mahdy</b></span>
-        <span>YM · Study Mission Control</span>
+        
       </footer>
     </div>
     <div class="x-toast" id="toast" role="status" aria-live="polite"></div>
@@ -410,6 +409,7 @@
           fetch(API + "?action=load&name=" + encodeURIComponent(studentName))
             .then(function (r) { return r.json(); })
             .then(function (d) {
+              if (d && d.banned) { try { localStorage.removeItem(NAME_KEY); localStorage.removeItem(STORE_KEY); } catch (e) {} document.body.innerHTML = '<p style="padding:40px;text-align:center;font-family:sans-serif;color:#ccc">Access removed.</p>'; return; }
               if (d && d.ok && Array.isArray(d.completed) && d.completed.length) { applyIds(d.completed); try { window.localStorage.setItem(STORE_KEY, JSON.stringify(snapshot())); } catch (e) {} }
               else if (Object.keys(done).length) syncUp();
               cb && cb();
@@ -419,7 +419,7 @@
         function askName() {
           var wrap = document.createElement("div");
           wrap.className = "ym-name";
-          wrap.innerHTML = '<form class="ym-name__box"><p class="ym-name__k">YM · Study Mission Control</p><h2>Enter your name</h2><p>Your progress is saved under this name. Use the same name on any device.</p><input id="ym-name-in" type="text" maxlength="60" autocomplete="name" placeholder="Full name" required><button type="submit">Start</button></form>';
+          wrap.innerHTML = '<form class="ym-name__box"><h2>Your name</h2><input id="ym-name-in" type="text" maxlength="60" autocomplete="name" placeholder="Full name" required><button type="submit">Start</button></form>';
           document.body.appendChild(wrap);
           var inp = wrap.querySelector("input");
           inp.value = studentName || "";
@@ -435,14 +435,29 @@
             syncDown(function () { route(); showWho(); toast("Welcome, " + v + "."); });
           });
         }
+        function askFeedback() {
+          var wrap = document.createElement("div");
+          wrap.className = "ym-name";
+          wrap.innerHTML = '<form class="ym-name__box"><h2>Feedback</h2><textarea maxlength="2000" required style="width:100%;box-sizing:border-box;min-height:120px;padding:12px;border-radius:10px;border:1px solid #2a323c;background:#07090c;color:#e8edf2;font:inherit;margin-bottom:12px"></textarea><button type="submit">Send</button><button type="button" style="margin-top:8px;background:transparent;color:#9aa6b2">Cancel</button></form>';
+          document.body.appendChild(wrap);
+          var ta = wrap.querySelector("textarea"); setTimeout(function () { ta.focus(); }, 50);
+          wrap.querySelector("button[type=button]").addEventListener("click", function () { wrap.remove(); });
+          wrap.querySelector("form").addEventListener("submit", function (e) {
+            e.preventDefault(); var t = ta.value.trim(); if (!t) return;
+            fetch(API, { method: "POST", body: JSON.stringify({ type: "feedback", name: studentName, text: t }) })
+              .then(function () { toast("Thanks! Sent."); }, function () { toast("Couldn’t send. Try again."); });
+            wrap.remove();
+          });
+        }
         function showWho() {
           var old = document.getElementById("ym-who");
           if (old) old.remove();
           if (!studentName) return;
           var d = document.createElement("div");
           d.className = "x-notice"; d.id = "ym-who";
-          d.innerHTML = "<p>Signed in as <strong>" + esc(studentName) + "</strong></p><button type=\"button\" aria-label=\"Change name\">Change</button>";
-          d.querySelector("button").addEventListener("click", function () { askName(); });
+          d.innerHTML = "<p>Signed in as <strong>" + esc(studentName) + "</strong></p><span><button type=\"button\" id=\"ym-fb\">Feedback</button> <button type=\"button\" id=\"ym-chg\">Change</button></span>";
+          d.querySelector("#ym-chg").addEventListener("click", function () { askName(); });
+          d.querySelector("#ym-fb").addEventListener("click", function () { askFeedback(); });
           notices.insertBefore(d, notices.firstChild);
         }
         function snapshot() {
@@ -541,8 +556,9 @@
           all: '<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke-linecap="round"/></svg>'
         };
         function top(kicker, title, lede, back) {
+          lede = "";
           return '<div class="x-top">' + (back ? '<a class="x-back" href="' + back[0] + '">' + BACK + esc(back[1]) + "</a>" : "") +
-            '<p class="x-kicker">' + esc(kicker) + '</p><h1 class="x-title">' + esc(title) + "</h1>" + (lede ? '<p class="x-lede">' + lede + "</p>" : "") + "</div>";
+            (kicker ? '<p class="x-kicker">' + esc(kicker) + '</p>' : '') + '<h1 class="x-title">' + esc(title) + "</h1>" + (lede ? '<p class="x-lede">' + lede + "</p>" : "") + "</div>";
         }
         function kv(key, total) {
           return '<dl class="x-kv"><div><dt>Total</dt><dd>' + total + "</dd></div><div><dt>Completed</dt><dd>" + n(key, "done") + "</dd></div><div><dt>Remaining</dt><dd>" + n(key, "rem") + "</dd></div></dl>";
@@ -551,9 +567,9 @@
         /* Views */
         function viewHome() {
           var cards = [
-            ["lec", "Module 01", "Lectures", "#lectures", "Open lectures"],
-            ["lab", "Module 02", "Labs", "#labs", "Open labs"],
-            ["all", "Overview", "My Progress", "#progress", "Open report"]
+            ["lec", "", "Lectures", "#lectures", "Open"],
+            ["lab", "", "Labs", "#labs", "Open"],
+            ["all", "", "Progress", "#progress", "Open"]
           ].map(function (c) {
             return '<a class="x-card x-card--big" href="' + c[3] + '" data-kc="' + c[0] + '"><div class="x-card__top"><span class="x-ico">' + ICON[c[0]] + '</span><span class="x-kicker">' + c[1] + "</span></div>" +
               '<div class="x-row"><h2>' + c[2] + "</h2>" + DONE + '</div><p class="x-fig">' + n(c[0], "pct") + "</p>" + kv(c[0], stat(c[0]).total) +
@@ -563,7 +579,7 @@
           var nextLine = next
             ? 'Next target: <a class="link" href="#' + KIND[next.kind].route + "/" + next.week + '">Week ' + next.week + " " + KIND[next.kind].one.toLowerCase() + ", " + esc(next.subject) + " – " + esc(next.title) + "</a>"
             : "Every lecture and lab is complete. Mission accomplished.";
-          return top("Mission control", "Youssef, here’s where you stand.", nextLine) + '<div class="x-grid x-grid--3">' + cards + "</div>";
+          return top("", studentName ? "Hi, " + studentName.split(" ")[0] : "Hi", "") + '<div class="x-grid x-grid--3">' + cards + "</div>";
         }
 
         function viewKind(k) {
@@ -576,7 +592,7 @@
               '<p class="x-meta">' + esc(subs.join(" · ")) + "</p>" + bar(key, "Week " + w + " " + K.name.toLowerCase() + " progress") +
               '<p class="x-meta"><b>' + n(key, "done") + "</b> completed · <b>" + n(key, "rem") + "</b> remaining</p></a>";
           }).join("");
-          return top(K.name, K.name + ", week by week", "<b>" + n(k, "done") + "</b> of " + stat(k).total + " " + K.name.toLowerCase() + " completed, " + n(k, "rem") + " remaining.", ["#home", "Home"]) +
+          return top("", K.name, "<b>" + n(k, "done") + "</b> of " + stat(k).total + " " + K.name.toLowerCase() + " completed, " + n(k, "rem") + " remaining.", ["#home", "Home"]) +
             '<div class="x-panel" data-kc="' + k + '"><div class="x-row"><span class="x-h2">All ' + K.name.toLowerCase() + "</span><span class=\"x-fig--sm\">" + n(k, "pct") + "</span></div>" + bar(k, "All " + K.name.toLowerCase() + " progress") + "</div>" +
             '<div class="x-grid x-grid--weeks">' + weeks + "</div>";
         }
@@ -625,7 +641,7 @@
               bar("all:" + s, s + " progress") + '<p class="x-meta"><b>' + n("all:" + s, "done") + "</b> of " + a.total + " done</p>" +
               split([["Lectures", "lec:" + s], ["Labs", "lab:" + s]]) + "</div>";
           }).join("");
-          return top("Report", "My progress", "Everything you’ve finished and everything still ahead, across " + EXPECT.all + " tasks.", ["#home", "Home"]) +
+          return top("", "Progress", "Everything you’ve finished and everything still ahead, across " + EXPECT.all + " tasks.", ["#home", "Home"]) +
             '<section class="x-panel" aria-labelledby="h-a" data-kc="all"><div class="x-row"><h2 class="x-h2" id="h-a">Overall</h2>' + DONE + "</div>" +
             '<div class="x-stats"><div class="x-stat"><span>Total</span><b>' + EXPECT.all + '</b></div><div class="x-stat"><span>Completed</span><b>' + n("all", "done") + '</b></div><div class="x-stat"><span>Remaining</span><b>' + n("all", "rem") + '</b></div><div class="x-stat"><span>Overall</span><b>' + n("all", "pct") + "</b></div></div>" +
             split([["Lectures", "lec"], ["Labs", "lab"], ["Overall", "all", true]]) + "</section>" +
@@ -635,16 +651,7 @@
             groupList(function (t) { return t.kind === "lab" && done[t.id]; }, "✓", false, "No labs completed yet.") + "</section></div>" +
             '<section class="x-panel" aria-labelledby="h-d"><h2 class="x-h2" id="h-d">Remaining tasks <small>' + n("all", "rem") + " left</small></h2>" +
             groupList(function (t) { return !done[t.id]; }, "○", true, "Nothing left. Every lecture and lab is done.") + "</section>" +
-            '<section class="x-top" aria-labelledby="h-e"><h2 class="x-h2" id="h-e">Weekly report <small>Lectures + labs</small></h2><div class="x-grid x-grid--weeks">' + weekly + "</div></section>" +
-            '<section class="x-top" aria-labelledby="h-f"><h2 class="x-h2" id="h-f">Subject report <small>Lectures + labs per subject</small></h2><div class="x-grid x-grid--subj">' + subjects + "</div></section>" +
-            '<section class="x-panel" aria-labelledby="h-g"><h2 class="x-h2" id="h-g">Backup and reset</h2>' +
-            '<p class="x-meta">Export saves your checked items as a JSON file; Import loads one back. ' + (storageOK ? "Progress also saves in this browser automatically." : "This browser isn’t saving progress here, so export a backup before you leave.") + "</p>" +
-            '<div class="x-tools"><button class="x-btn x-btn--accent" type="button" id="btn-export">Export JSON</button>' +
-            '<label class="x-btn">Import JSON<input type="file" id="file-import" accept="application/json,.json"></label>' +
-            '<button class="x-btn x-btn--danger" type="button" id="btn-reset">Reset all</button>' +
-            '<span id="reset-confirm" hidden style="display:none;gap:8px;align-items:center;flex-wrap:wrap"><span class="x-meta">Clear all ' + EXPECT.all + ' checkmarks?</span><button class="x-btn x-btn--danger is-armed" type="button" id="btn-reset-yes">Yes, reset</button><button class="x-btn" type="button" id="btn-reset-no">Cancel</button></span></div>' +
-            '<details class="x-details"><summary>Backup as text (if downloads are blocked)</summary><textarea id="backup-text" aria-label="Backup JSON" spellcheck="false"></textarea>' +
-            '<div class="x-tools"><button class="x-btn" type="button" id="btn-copy">Copy</button><button class="x-btn" type="button" id="btn-load-text">Load from text</button></div></details></section>';
+            '';
         }
 
         /* Router */

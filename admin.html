@@ -55,14 +55,19 @@ footer{margin-top:30px;color:var(--mute);font-size:13px}
       if(!d.ok){out.innerHTML='<p class="err">Wrong password.</p>';return;}
       try{sessionStorage.setItem("ym-admin",pw);}catch(e){}
       var rows=(d.rows||[]).sort(function(a,b){return (b.total||0)-(a.total||0);});
-      if(!rows.length){out.innerHTML='<p class="msg">No students yet.</p>';return;}
-      var avg=Math.round(rows.reduce(function(s,r){return s+(Number(r.percent)||0);},0)/rows.length);
+      
+      var avg=Math.round(rows.reduce(function(s,r){return s+(Number(r.percent)||0);},0)/(rows.length||1));
       var fin=rows.filter(function(r){return Number(r.total)>=60;}).length;
       var html='<div class="stats"><div class="stat"><b>'+rows.length+'</b><span>Students</span></div><div class="stat"><b>'+avg+'%</b><span>Average progress</span></div><div class="stat"><b>'+fin+'</b><span>Finished all 60</span></div></div>';
-      html+='<div class="wrap"><table><thead><tr><th>#</th><th>Name</th><th>Lectures</th><th>Labs</th><th>Progress</th><th>Last update</th></tr></thead><tbody>';
+      html+='<div class="wrap"><table><thead><tr><th>#</th><th>Name</th><th>Lectures</th><th>Labs</th><th>Progress</th><th>Last update</th><th></th></tr></thead><tbody>';
       rows.forEach(function(r,i){var p=Number(r.percent)||0;
-        html+='<tr><td>'+(i+1)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.lectures)+' / 36</td><td>'+esc(r.labs)+' / 24</td><td><span class="bar"><i style="width:'+Math.min(p,100)+'%"></i></span>'+p+'%</td><td>'+fmt(r.updated)+'</td></tr>';});
-      out.innerHTML=html+'</tbody></table></div>';
+        html+='<tr><td>'+(i+1)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.lectures)+' / 36</td><td>'+esc(r.labs)+' / 24</td><td><span class="bar"><i style="width:'+Math.min(p,100)+'%"></i></span>'+p+'%</td><td>'+fmt(r.updated)+'</td><td><button class="rm" data-n="'+esc(r.name)+'" style="padding:6px 10px;background:#3a1d1d;color:#ff8a8a;font-size:13px">Remove</button></td></tr>';});
+      html+='</tbody></table></div>';
+      var fb=(d.feedback||[]).slice().reverse();
+      html+='<h2 style="margin:28px 0 12px;font-size:20px">Feedback</h2>'+(fb.length?fb.map(function(f){return '<div class="stat" style="margin-bottom:10px"><span>'+esc(f.name)+' · '+fmt(f.date)+'</span><p style="margin:6px 0 0;white-space:pre-wrap">'+esc(f.text)+'</p></div>';}).join(''):'<p class="msg">No feedback yet.</p>');
+      out.innerHTML=html;
+      out.querySelectorAll('.rm').forEach(function(b){b.addEventListener('click',function(){var n=b.getAttribute('data-n');if(!confirm('Remove '+n+'? They will lose access.'))return;
+        fetch(API+'?action=ban&pw='+encodeURIComponent(pw)+'&name='+encodeURIComponent(n)).then(function(){load(pw);});});});
     }).catch(function(){out.innerHTML='<p class="err">Couldn’t reach the progress sheet.</p>';});
   }
   document.getElementById("f").addEventListener("submit",function(e){e.preventDefault();load(document.getElementById("pw").value);});
