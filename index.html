@@ -200,6 +200,12 @@
 .ym-name__box input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:10px;border:1px solid #2a323c;background:#07090c;color:#e8edf2;font-size:16px;margin-bottom:12px}
 .ym-name__box button{width:100%;padding:12px;border:0;border-radius:10px;background:#7fd1a8;color:#06110b;font-weight:600;font-size:16px;cursor:pointer}
 
+.q-card{background:#0f1318;border:1px solid #2a323c;border-radius:12px;padding:14px;margin-bottom:12px}
+.q-card b{color:#fff;display:block;margin-bottom:8px;font-size:16px}
+.q-opt{display:block;width:100%;text-align:left;background:#151a21;border:1px solid #2a323c;color:#cfd6dd;border-radius:10px;padding:10px 12px;margin:6px 0;font-size:15px;cursor:pointer}
+.q-opt.ok{background:rgb(46 160 67/.18);border-color:#2ea043;color:#fff}.q-opt.bad{background:rgb(229 72 77/.18);border-color:#e5484d;color:#fff}
+.q-exp{margin-top:8px;font-size:14px;color:#9aa6b2;border-top:1px solid #2a323c;padding-top:8px}.q-exp p{margin:4px 0}.q-exp .ar{direction:rtl;text-align:right;color:#e9c46a}
+.q-score{position:sticky;top:0;z-index:5;background:#0b0e12;padding:8px 0;font-family:"Geist Mono",monospace;color:#e5484d}
 .mid-hero{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 18px}
 .mid-stat{background:#0f1318;border:1px solid #2a323c;border-radius:14px;padding:14px;text-align:center}
 .mid-stat b{display:block;font-size:30px;line-height:1.1;color:#fff}
@@ -241,6 +247,7 @@
           <a href="#lectures" data-tab="lectures">Lectures</a>
           <a href="#labs" data-tab="labs">Labs</a>
           <a href="#mid" data-tab="mid">MID</a>
+          <a href="#questions" data-tab="questions">Questions</a>
           <a href="#progress" data-tab="progress">My Progress</a>
         </nav>
       </header>
@@ -345,6 +352,7 @@
         }
       };
     </script>
+    <script src="questions.js"></script>
     <script src="hark.js"></script>
     <script>
       (function () {
@@ -726,6 +734,44 @@
           midSave(st); var y = window.scrollY; route(); window.scrollTo(0, y);
         });
 
+
+        /* Questions (MCQ bank in questions.js) */
+        var QS = { ans: {}, only: null };
+        function viewQuestions(si, li) {
+          var QB = window.QB || [];
+          if (isNaN(si) || !QB[si]) {
+            var h = top("Question bank", "Questions", "MID MCQs, seminar style, from the lecture PDFs only. Tap an answer for instant correction.", null);
+            QB.forEach(function (S, i) { h += '<h2 style="color:#fff;margin:14px 0 8px">' + esc(S.subject) + '</h2>';
+              S.lectures.forEach(function (L, j) { h += '<a class="x-card" href="#questions/' + i + '/' + j + '"><div class="x-row"><span class="x-kicker">' + L.qs.length + ' Qs</span></div><b>' + esc(L.title) + '</b></a>'; }); });
+            return h;
+          }
+          var L = QB[si].lectures[li]; if (!L) return "";
+          var key = si + "/" + li, A = QS.ans[key] || (QS.ans[key] = {});
+          var done = 0, right = 0; L.qs.forEach(function (q, k) { if (A[k] != null) { done++; if (A[k] === q[2]) right++; } });
+          var h = top(QB[si].subject, L.title, "", ["#questions", "All questions"]);
+          h += '<div class="q-score">' + right + ' correct · ' + (done - right) + ' wrong · ' + done + '/' + L.qs.length + '</div>';
+          L.qs.forEach(function (q, k) {
+            if (QS.only && QS.only.key === key && QS.only.list.indexOf(k) < 0) return;
+            var a = A[k];
+            h += '<div class="q-card"><b>' + (k + 1) + '. ' + esc(q[0]) + '</b>';
+            q[1].forEach(function (o, n) { var c = a == null ? '' : (n === q[2] ? ' ok' : (n === a ? ' bad' : ''));
+              h += '<button class="q-opt' + c + '" data-q="' + key + '|' + k + '|' + n + '"' + (a != null ? ' disabled' : '') + '>' + "ABCD"[n] + '. ' + esc(o) + '</button>'; });
+            if (a != null) h += '<div class="q-exp"><p>' + (a === q[2] ? '✅ ' : '❌ ') + esc(q[3]) + '</p><p class="ar">' + esc(q[4]) + '</p></div>';
+            h += '</div>';
+          });
+          h += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 20px"><button class="x-btn" data-qact="wrong|' + key + '">Retry wrong</button><button class="x-btn" data-qact="reset|' + key + '">Start over</button></div>';
+          return h;
+        }
+        document.addEventListener("click", function (e) {
+          var b = e.target.closest && e.target.closest("[data-q],[data-qact]"); if (!b) return;
+          var y = window.scrollY;
+          if (b.hasAttribute("data-q")) { var p = b.getAttribute("data-q").split("|"); (QS.ans[p[0]] || (QS.ans[p[0]] = {}))[+p[1]] = +p[2]; }
+          else { var p = b.getAttribute("data-qact").split("|"), key = p[1], si = +key.split("/")[0], li = +key.split("/")[1], L = window.QB[si].lectures[li], A = QS.ans[key] || {};
+            if (p[0] === "reset") { QS.ans[key] = {}; QS.only = null; y = 0; }
+            else { var list = []; L.qs.forEach(function (q, k) { if (A[k] != null && A[k] !== q[2]) { list.push(k); delete A[k]; } }); QS.only = list.length ? { key: key, list: list } : null; y = 0; } }
+          route(); window.scrollTo(0, y);
+        });
+
         /* Router */
         var viewEl = document.getElementById("view");
         function route() {
@@ -737,6 +783,7 @@
             html = w >= 1 && w <= 6 ? viewWeek(k, w) : viewKind(k);
           } else if (name === "progress") html = viewProgress();
           else if (name === "mid") html = viewMid();
+          else if (name === "questions") html = viewQuestions(parseInt(parts[1], 10), parseInt(parts[2], 10));
           else { html = viewHome(); tab = "home"; }
           viewEl.innerHTML = '<div class="x-view">' + html + "</div>";
           document.querySelectorAll(".x-tabs a").forEach(function (a) {
