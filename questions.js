@@ -1,5 +1,6 @@
 /* YM Question bank: MID MCQs, seminar style, from lecture PDFs only */
 window.QB = [
+ { subject: "Anatomy", lectures: [ {title:"Mandible, Muscles of Mastication, Scalp & Face",qs:[]}, {title:"First Week of Development",qs:[]}, {title:"Second Week of Development",qs:[]} ]},
  { subject: "Histology", lectures: [
   { title: "Muscle Tissue", qs: [
    ["Muscle tissue is derived from which of the following germ layers?", ["Ectoderm","Endoderm","Mesoderm","Neural crest"], 2,
@@ -104,4 +105,10 @@ window.QB = [
     "Sympathetic ganglion: small, numerous, multipolar neurons with eccentric nuclei, fewer satellite cells, scattered.", "الـ Sympathetic: خلايا صغيرة وكتير multipolar، نواتها على جنب، satellite أقل، ومتفرقة."]
   ]}
  ]}
+ ,{ subject: "Physiology", lectures: [ {title:"Organization of the Nervous System",qs:[]}, {title:"Resting Membrane Potential",qs:[]}, {title:"Graded & Action Potential",qs:[]} ]}
+ ,{ subject: "Biochemistry", lectures: [ {title:"Nucleic Acid Chemistry & DNA Structure",qs:[]}, {title:"DNA Replication",qs:[]}, {title:"RNA & Transcription",qs:[]} ]}
+ ,{ subject: "Pharmacology", lectures: [ {title:"Introduction to General Pharmacology",qs:[]}, {title:"Pharmacodynamics I",qs:[]}, {title:"Pharmacodynamics II",qs:[]} ]}
+ ,{ subject: "Pathology", lectures: [ {title:"Introduction to Pathology",qs:[]}, {title:"Cellular Adaptations",qs:[]}, {title:"Cell Injury",qs:[]} ]}
+ ,{ subject: "Microbiology", lectures: [ {title:"General Bacteriology I",qs:[]}, {title:"General Bacteriology II",qs:[]}, {title:"Introduction to Virology",qs:[]} ]}
+ ,{ subject: "Parasitology", lectures: [ {title:"Introduction to Medical Parasitology",qs:[]}, {title:"Trematoda",qs:[]}, {title:"Cestodes",qs:[]} ]}
 ];

@@ -739,16 +739,21 @@
         var QS = { ans: {}, only: null };
         function viewQuestions(si, li) {
           var QB = window.QB || [];
+          function n(S) { return S.lectures.reduce(function (a, L) { return a + L.qs.length; }, 0); }
           if (isNaN(si) || !QB[si]) {
-            var h = top("Question bank", "Questions", "MID MCQs, seminar style, from the lecture PDFs only. Tap an answer for instant correction.", null);
-            QB.forEach(function (S, i) { h += '<h2 style="color:#fff;margin:14px 0 8px">' + esc(S.subject) + '</h2>';
-              S.lectures.forEach(function (L, j) { h += '<a class="x-card" href="#questions/' + i + '/' + j + '"><div class="x-row"><span class="x-kicker">' + L.qs.length + ' Qs</span></div><b>' + esc(L.title) + '</b></a>'; }); });
+            var h = top("Question bank", "Questions", "MID MCQs, seminar style, from the lecture PDFs only. Pick a subject.", null);
+            QB.forEach(function (S, i) { var c = n(S); h += '<a class="x-card" href="#questions/' + i + '"><div class="x-row"><span class="x-kicker">' + (c ? c + ' Qs' : 'Soon') + '</span></div><b>' + esc(S.subject) + '</b></a>'; });
+            return h;
+          }
+          if (isNaN(li)) {
+            var S = QB[si], h = top("Questions", S.subject, "Tap a lecture. Instant correction with English + Egyptian explanation.", ["#questions", "All subjects"]);
+            S.lectures.forEach(function (L, j) { h += L.qs.length ? '<a class="x-card" href="#questions/' + si + '/' + j + '"><div class="x-row"><span class="x-kicker">' + L.qs.length + ' Qs</span></div><b>' + esc(L.title) + '</b></a>' : '<div class="x-card" style="opacity:.5"><div class="x-row"><span class="x-kicker">Soon</span></div><b>' + esc(L.title) + '</b></div>'; });
             return h;
           }
           var L = QB[si].lectures[li]; if (!L) return "";
           var key = si + "/" + li, A = QS.ans[key] || (QS.ans[key] = {});
           var done = 0, right = 0; L.qs.forEach(function (q, k) { if (A[k] != null) { done++; if (A[k] === q[2]) right++; } });
-          var h = top(QB[si].subject, L.title, "", ["#questions", "All questions"]);
+          var h = top(QB[si].subject, L.title, "", ["#questions/" + si, QB[si].subject]);
           h += '<div class="q-score">' + right + ' correct · ' + (done - right) + ' wrong · ' + done + '/' + L.qs.length + '</div>';
           L.qs.forEach(function (q, k) {
             if (QS.only && QS.only.key === key && QS.only.list.indexOf(k) < 0) return;
