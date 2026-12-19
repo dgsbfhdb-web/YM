@@ -199,6 +199,28 @@
 .ym-name__box p{margin:0 0 16px;color:#9aa6b2;font-size:14px}
 .ym-name__box input{width:100%;box-sizing:border-box;padding:12px 14px;border-radius:10px;border:1px solid #2a323c;background:#07090c;color:#e8edf2;font-size:16px;margin-bottom:12px}
 .ym-name__box button{width:100%;padding:12px;border:0;border-radius:10px;background:#7fd1a8;color:#06110b;font-weight:600;font-size:16px;cursor:pointer}
+
+.mid-hero{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0 18px}
+.mid-stat{background:#0f1318;border:1px solid #2a323c;border-radius:14px;padding:14px;text-align:center}
+.mid-stat b{display:block;font-size:30px;line-height:1.1;color:#fff}
+.mid-stat small{font-family:"Geist Mono",monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#e5484d}
+.mid-legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:13px;color:#9aa6b2;margin:10px 0 14px}
+.mid-day{background:#0f1318;border:1px solid #2a323c;border-left:4px solid #e5484d;border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.mid-day.is-alt{border-left-color:#e9c46a}.mid-day.is-today{box-shadow:0 0 0 2px #e5484d}
+.mid-day__h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.mid-day__h b{font-size:17px;color:#fff}.mid-day__h span{font-family:"Geist Mono",monospace;font-size:12px;color:#9aa6b2}
+.mid-subj{font-weight:700;letter-spacing:.04em;color:#e8edf2;margin:4px 0 6px}.is-alt .mid-subj{color:#e9c46a}
+.mid-item{display:flex;align-items:center;gap:10px;padding:6px 0;font-size:15px;color:#cfd6dd;cursor:pointer}
+.mid-item input{width:18px;height:18px;accent-color:#e5484d;flex:none}
+.mid-item.is-done span{text-decoration:line-through;color:#6b7580}
+.mid-tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:12px;margin:4px 4px 0 0}
+.mid-r1{color:#ff6b6b;border:1px solid #e5484d;background:rgb(229 72 77/.12)}
+.mid-r2{color:#e9c46a;border:1px solid #e9c46a;background:rgb(233 196 106/.1)}
+.mid-final{background:#e5484d;color:#fff;font-weight:800;text-align:center;border-radius:12px;padding:14px;font-size:18px;margin:6px 0 16px}
+.mid-rules{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.mid-rule{background:#0f1318;border-top:3px solid #e5484d;border-radius:10px;padding:12px;font-size:14px;color:#9aa6b2}
+.mid-rule b{display:block;color:#e8edf2;margin-bottom:2px}
+@media(max-width:560px){.mid-hero{grid-template-columns:1fr 1fr 1fr}.mid-stat b{font-size:22px}.mid-rules{grid-template-columns:1fr}}
 </style>
 </head>
   <body>
@@ -218,6 +240,7 @@
           <a href="#home" data-tab="home">Home</a>
           <a href="#lectures" data-tab="lectures">Lectures</a>
           <a href="#labs" data-tab="labs">Labs</a>
+          <a href="#mid" data-tab="mid">MID</a>
           <a href="#progress" data-tab="progress">My Progress</a>
         </nav>
       </header>
@@ -654,6 +677,56 @@
             '';
         }
 
+        /* MID plan (new official split, weeks 1-3: 24 lectures + 11 labs = 35) */
+        var MID_KEY = "ym-mid-v1";
+        var MID_DONE_BEFORE = ["Week 1: all 8 lectures", "Anatomy: 1st Week of Development (lec)", "Parasitology: Trematodes (lec)"];
+        var MID_PLAN = [
+          ["2026-12-19","Sat 19 Dec","Physiology",0,["RMP (lec)","Graded & Action Potential (lec)"],[]],
+          ["2026-12-20","Sun 20 Dec","Histology",0,["Nervous Tissue I (lec)","Nervous Tissue II (lec)","Nervous Tissue (lab)","Muscular Tissue (lab)"],[]],
+          ["2026-12-21","Mon 21 Dec · light","Pharmacology",0,["Pharmacodynamics I (lec, quick)","Pharmacodynamics II (lec)"],[["R1","Physiology"]]],
+          ["2026-12-22","Tue 22 Dec","Biochemistry",0,["DNA Replication (lec)","DNA Transcription (lec)","Biological Samples (lab)","DNA Extraction (lab)"],[["R1","Histology"]]],
+          ["2026-12-23","Wed 23 Dec","Pathology",0,["Cell Adaptation (lec)","Cell Adaptation (lab)","Cell Injury (lec)"],[["R1","Pharmacology"]]],
+          ["2026-12-24","Thu 24 Dec · light","Parasitology",0,["Trematodes & Snails (lab)","Cestodes (lec)","Cestodes (lab)"],[["R1","Biochemistry"]]],
+          ["2026-12-25","Fri 25 Dec","Anatomy",0,["Mandible & Face (lab)","1st Week of Development (lab)","2nd Week of Development (lec)","2nd Week of Development (lab)"],[["R1","Pathology"]]],
+          ["2026-12-26","Sat 26 Dec","Microbiology",0,["Bacterial Cell (lab)","Virulence Factors (lec)","Viral Morphology & Replication (lec)"],[["R1","Parasitology"],["R2","Physiology"]]],
+          ["2026-12-27","Sun 27 Dec","BUFFER",1,["Catch up anything missed"],[["R1","Anatomy"],["R2","Histology"]]],
+          ["2026-12-28","Mon 28 Dec · light","BUFFER",1,["Light day"],[["R1","Microbiology"],["R2","Pharmacology"]]],
+          ["2026-12-29","Tue 29 Dec","WEEK 1 REVIEW",1,["Anatomy · Histo · Physio · Biochem"],[["R2","Biochemistry"]]],
+          ["2026-12-30","Wed 30 Dec","WEEK 1 REVIEW",1,["Patho · Para · Micro · Pharma"],[["R2","Pathology"]]],
+          ["2026-12-31","Thu 31 Dec · light","SWEEP",1,["MCQs: red-circle points + past mistakes"],[["R2","Parasitology"]]],
+          ["2027-01-01","Fri 1 Jan","MOCK",1,["Full mock exam + early sleep"],[["R2","Anatomy"],["R2","Microbiology"]]]
+        ];
+        function midLoad() { try { return JSON.parse(localStorage.getItem(MID_KEY) || "{}"); } catch (e) { return {}; } }
+        function midSave(o) { try { localStorage.setItem(MID_KEY, JSON.stringify(o)); } catch (e) {} }
+        function viewMid() {
+          var st = midLoad(), n = 0;
+          var today = new Date(), iso = today.getFullYear() + "-" + ("0" + (today.getMonth() + 1)).slice(-2) + "-" + ("0" + today.getDate()).slice(-2);
+          MID_PLAN.forEach(function (d, i) { if (!d[3]) d[4].forEach(function (t, j) { if (st[i + "-" + j]) n++; }); });
+          var total = 10 + n, days = Math.max(0, Math.ceil((new Date(2027, 0, 2) - today) / 86400000));
+          var h = top("Operation MID", "MID · Sat 2 Jan 2027", "", null);
+          h += '<div class="mid-hero"><div class="mid-stat"><small>Target</small><b>' + total + '/35</b></div><div class="mid-stat"><small>Days left</small><b>' + days + '</b></div><div class="mid-stat"><small>Finish by</small><b>26 Dec</b></div></div>';
+          h += '<div class="x-bar' + (total >= 35 ? ' is-complete' : '') + '"><i style="width:' + Math.round(total / 35 * 100) + '%"></i></div>';
+          h += '<div class="mid-legend"><span><span class="mid-tag mid-r1">R1</span> review after 2 days: 30–45 min, recall from a blank page + 10 MCQs</span><span><span class="mid-tag mid-r2">R2</span> review after 1 week: 20–30 min, MCQs + red points only</span></div>';
+          h += '<p style="font-size:13px;color:#9aa6b2;margin:0 0 12px">Already done (counted): ' + MID_DONE_BEFORE.map(esc).join(" · ") + '</p>';
+          MID_PLAN.forEach(function (d, i) {
+            h += '<div class="mid-day' + (d[3] ? ' is-alt' : '') + (d[0] === iso ? ' is-today' : '') + '"><div class="mid-day__h"><b>' + esc(d[1]) + '</b>' + (d[0] === iso ? '<span style="color:#e5484d">TODAY</span>' : '') + '</div><div class="mid-subj">' + esc(d[2]) + '</div>';
+            d[4].forEach(function (t, j) {
+              var k = i + "-" + j, on = !!st[k];
+              h += d[3] ? '<div class="mid-item"><span>' + esc(t) + '</span></div>' : '<label class="mid-item' + (on ? ' is-done' : '') + '"><input type="checkbox" data-mid="' + k + '"' + (on ? ' checked' : '') + '><span>' + esc(t) + '</span></label>';
+            });
+            if (d[5].length) h += '<div>' + d[5].map(function (r) { return '<span class="mid-tag mid-' + r[0].toLowerCase() + '">' + r[0] + ' · ' + esc(r[1]) + '</span>'; }).join("") + '</div>';
+            h += '</div>';
+          });
+          h += '<div class="mid-final">Sat 2 Jan 2027 · MID-MODULE MCQ</div>';
+          h += '<div class="mid-rules"><div class="mid-rule"><b>1. Reviews first</b>Start each day with its R1/R2, then the new subject.</div><div class="mid-rule"><b>2. One subject at a time</b>Each lab right after its lecture. No jumping.</div><div class="mid-rule"><b>3. Missed a day?</b>Its subject moves to Sun 27; reviews shift one day.</div><div class="mid-rule"><b>4. Tick before 9 pm</b>Tick it here and in Lectures/Labs to keep your streak.</div></div>';
+          return h;
+        }
+        document.addEventListener("change", function (e) {
+          var t = e.target; if (!t || !t.getAttribute || !t.getAttribute("data-mid")) return;
+          var st = midLoad(); if (t.checked) st[t.getAttribute("data-mid")] = 1; else delete st[t.getAttribute("data-mid")];
+          midSave(st); var y = window.scrollY; route(); window.scrollTo(0, y);
+        });
+
         /* Router */
         var viewEl = document.getElementById("view");
         function route() {
@@ -664,6 +737,7 @@
             var k = name === "lectures" ? "lec" : "lab";
             html = w >= 1 && w <= 6 ? viewWeek(k, w) : viewKind(k);
           } else if (name === "progress") html = viewProgress();
+          else if (name === "mid") html = viewMid();
           else { html = viewHome(); tab = "home"; }
           viewEl.innerHTML = '<div class="x-view">' + html + "</div>";
           document.querySelectorAll(".x-tabs a").forEach(function (a) {
